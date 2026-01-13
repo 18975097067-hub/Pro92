@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>92执行系统 · Pro（离线版）</title>
+  <style>
+    :root{
+      --bg:#f6f7fb; --card:#fff; --text:#111827; --muted:#6b7280; --line:#e5e7eb;
+      --accent:#111827; --danger:#b91c1c; --warn:#92400e; --ok:#065f46;
+      --shadow:0 6px 18px rgba(17,24,39,.08); --radius:14px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+      background:var(--bg);color:var(--text);padding-bottom:78px;}
+    header{position:sticky;top:0;z-index:10;background:#111827;color:#fff;padding:14px 14px 12px;box-shadow:0 2px 10px rgba(0,0,0,.15);}
+    header .row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+    header h1{font-size:16px;margin:0;font-weight:900;letter-spacing:.2px;}
+    header .sub{font-size:12px;opacity:.85;margin-top:4px}
+    .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);
+      padding:8px 10px;border-radius:999px;font-size:12px;border:1px solid rgba(255,255,255,.12);user-select:none;}
+    .pill b{font-weight:900}
+    main{padding:12px;max-width:920px;margin:0 auto;}
+    .grid{display:grid;gap:12px;}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px;}
+    .card h2{font-size:14px;margin:0 0 8px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+    .card h2 small{color:var(--muted);font-weight:800}
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px;}
+    input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--text);outline:none;font-size:14px;}
+    textarea{min-height:84px;resize:vertical}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+    .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;}
+    button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font-weight:900;color:var(--text);cursor:pointer;}
+    button.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+    button.danger{background:var(--danger);color:#fff;border-color:var(--danger);}
+    button.ghost{background:transparent;}
+    .note{font-size:12px;color:var(--muted);line-height:1.45}
+    .kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;}
+    .kpi .box{border:1px dashed var(--line);border-radius:12px;padding:10px;background:rgba(17,24,39,.02);}
+    .kpi .box .v{font-size:18px;font-weight:900;margin-top:2px}
+    .badge{display:inline-flex;align-items:center;font-size:12px;font-weight:900;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--text);white-space:nowrap;}
+    .badge.ok{color:var(--ok);border-color:rgba(6,95,70,.25);background:rgba(6,95,70,.08)}
+    .badge.danger{color:var(--danger);border-color:rgba(185,28,28,.25);background:rgba(185,28,28,.08)}
+    .alert{border-radius:12px;padding:10px;border:1px solid var(--line);background:rgba(146,64,14,.06);color:var(--warn);font-size:12px;line-height:1.45;}
+    .alert.danger{background:rgba(185,28,28,.06);color:var(--danger);}
+    .alert.ok{background:rgba(6,95,70,.06);color:var(--ok);}
+    .tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid var(--line);
+      display:grid;grid-template-columns:repeat(5,1fr);padding:8px 8px 10px;}
+    .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:var(--muted);
+      user-select:none;padding:8px 6px;border-radius:12px;cursor:pointer;}
+    .tab.active{background:rgba(17,24,39,.06);color:var(--text);font-weight:900;}
+    .tab .icon{font-size:16px;line-height:1}
+    .hidden{display:none !important}
+    .list{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
+    .item{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;}
+    .item .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+    .item .top .t{font-weight:900;font-size:13px}
+    .item .meta{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.35}
+    .item .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+    .item .actions button{padding:8px 10px;font-size:12px;}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;}
+    .small{font-size:12px}
+  </style>
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#111827">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+</head>
+<body>
+<header>
+  <div class="row">
+    <div>
+      <h1>92执行系统 · Pro（离线版）</h1>
+      <div class="sub">阶段→仓位→纪律｜下单卡｜记录｜复盘｜统计（本机保存）</div>
+    </div>
+    <div class="pill" title="数据保存在本机 localStorage，不会上传。">
+      <span>📦 本地</span><b id="todayText">—</b>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="page-today" class="grid">
+    <div id="gateAlert" class="alert hidden"></div>
+
+    <div class="card">
+      <h2>📅 每日开盘前执行表 <small>（不填 = 不许交易）</small></h2>
+
+      <div class="row2">
+        <div><label>日期</label><input id="d_date" type="date" /></div>
+        <div><label>市场阶段</label>
+          <select id="d_phase"><option>冰点</option><option>试错</option><option>主升</option><option>退潮</option></select>
+        </div>
+      </div>
+
+      <div class="row3">
+        <div><label>情绪评分（1–10）</label><input id="d_sent" type="number" min="1" max="10" placeholder="例如 7" /></div>
+        <div><label>连板高度（可选）</label><input id="d_height" type="number" min="0" placeholder="例如 5" /></div>
+        <div><label>跟风反馈</label><select id="d_follow"><option>强</option><option>中</option><option>弱</option></select></div>
+      </div>
+
+      <div class="row2">
+        <div><label>龙头是否健康</label><select id="d_leader_ok"><option>是</option><option>否</option></select></div>
+        <div><label>今日允许交易？（系统建议）</label><input id="d_allow" type="text" readonly /></div>
+      </div>
+
+      <label>今日仓位上限（%）</label>
+      <input id="d_cap" type="number" min="0" max="100" placeholder="系统会给建议，你也可手动修改" />
+
+      <div class="kpi">
+        <div class="box"><div class="small note">系统建议模式</div><div class="v" id="kpi_mode">—</div></div>
+        <div class="box"><div class="small note">今日纪律</div><div class="v" id="kpi_rule">—</div></div>
+      </div>
+
+      <div class="btnrow">
+        <button class="primary" onclick="saveDaily()">保存今日表</button>
+        <button onclick="applyAutoGate(true)">一键生成建议</button>
+        <button class="ghost" onclick="resetDaily()">清空</button>
+      </div>
+      <div class="note">退潮=空仓/只观察；试错=小仓试错；主升才允许进攻加仓。</div>
+    </div>
+
+    <div class="card">
+      <h2>🛡️ 风控计算器 <small>（算最大仓位）</small></h2>
+      <div class="row2">
+        <div><label>账户总资金（元）</label><input id="r_total" type="number" min="0" placeholder="例如 100000" /></div>
+        <div><label>单笔风险比例（%）</label><input id="r_riskpct" type="number" min="0" max="10" step="0.1" placeholder="建议 1–2" /></div>
+      </div>
+      <div class="row2">
+        <div><label>进场价（可选）</label><input id="r_entry" type="number" min="0" step="0.01" placeholder="例如 10.50" /></div>
+        <div><label>止损价（可选）</label><input id="r_stop" type="number" min="0" step="0.01" placeholder="例如 10.00" /></div>
+      </div>
+      <label>或：止损幅度（%）</label>
+      <input id="r_stopPct" type="number" min="0" max="50" step="0.1" placeholder="例如 3（允许亏3%止损）" />
+
+      <div class="btnrow">
+        <button class="primary" onclick="calcRisk()">计算</button>
+        <button onclick="saveSettings()">保存默认</button>
+      </div>
+
+      <div class="kpi">
+        <div class="box"><div class="small note">单笔最大亏损</div><div class="v" id="r_maxLoss">—</div></div>
+        <div class="box"><div class="small note">建议最大仓位（元）</div><div class="v" id="r_maxPos">—</div></div>
+      </div>
+      <div id="riskAlert" class="alert hidden"></div>
+      <div class="note">说明：优先按进场/止损价差计算；否则按止损幅度%估算。系统不提供标的建议。</div>
+    </div>
+  </section>
+
+  <section id="page-trade" class="grid hidden">
+    <div id="tradeGate" class="alert hidden"></div>
+    <div class="card">
+      <h2>🎯 下单卡（先写逻辑再下单）</h2>
+      <label>标的/备注（可写简称）</label>
+      <input id="t_symbol" placeholder="例如：主线龙头/分歧修复/末端套利" />
+
+      <div class="row2">
+        <div><label>结构类型</label>
+          <select id="t_structure"><option>主升突破</option><option>分歧转一致</option><option>新周期试错</option><option>末端流动性套利</option></select>
+        </div>
+        <div><label>是否龙头/核心</label><select id="t_isLeader"><option>是</option><option>否</option></select></div>
+      </div>
+
+      <div class="row2">
+        <div><label>进场逻辑</label><textarea id="t_logic" placeholder="一句话：情绪/结构/共识"></textarea></div>
+        <div><label>逻辑失效条件</label><textarea id="t_fail" placeholder="结构破坏/情绪反向/地位丢失"></textarea></div>
+      </div>
+
+      <div class="row3">
+        <div><label>计划仓位（%）</label><input id="t_posPct" type="number" min="0" max="100" placeholder="例如 20" /></div>
+        <div><label>计划赢亏比</label><select id="t_rr"><option>≥ 3:1</option><option>2:1</option><option>≤ 1:1</option></select></div>
+        <div><label>是否情绪化</label><select id="t_emotion"><option>否</option><option>是</option></select></div>
+      </div>
+
+      <label>出场计划（分批/条件）</label>
+      <textarea id="t_exit" placeholder="预期兑现先减仓；分歧扩大撤退；一致后分批"></textarea>
+
+      <div class="btnrow">
+        <button class="primary" onclick="saveTradeDraft()">保存下单卡</button>
+        <button onclick="clearTrade()">清空</button>
+        <button class="danger" onclick="addTradeToLog()">写入交易记录（收盘后补全）</button>
+      </div>
+      <div class="note">退潮日会提示“禁止交易”。你可以写卡训练，但不建议执行。</div>
+    </div>
+  </section>
+
+  <section id="page-log" class="grid hidden">
+    <div class="card">
+      <h2>📒 交易记录 <small>（可补全/复制/删除）</small></h2>
+      <div class="btnrow">
+        <button class="primary" onclick="exportData()">导出数据(JSON)</button>
+        <button onclick="importData()">导入数据(JSON)</button>
+        <button class="danger" onclick="clearAll()">清空全部数据</button>
+      </div>
+      <div class="note mono">数据仅保存在本机 localStorage。建议每周导出一次备份。</div>
+      <div id="logList" class="list"></div>
+    </div>
+  </section>
+
+  <section id="page-review" class="grid hidden">
+    <div class="card">
+      <h2>🧠 周复盘（5问）</h2>
+      <label>本周盈利来自哪种结构？</label><textarea id="w_win"></textarea>
+      <label>本周亏损来自哪类错误？</label><textarea id="w_loss"></textarea>
+      <label>是否在退潮期乱动？</label><select id="w_tide"><option>否</option><option>是</option></select>
+      <label>本周最大回撤（%）</label><input id="w_dd" type="number" min="0" max="100" step="0.1" placeholder="例如 6.5" />
+      <label>下周禁止的行为（只写1条）</label><input id="w_ban" placeholder="例如：退潮期抄底" />
+      <div class="btnrow">
+        <button class="primary" onclick="saveWeekly()">保存周复盘</button>
+        <button onclick="loadWeekly()">加载最新周复盘</button>
+      </div>
+      <div class="note">目标：下周只改一件事。</div>
+    </div>
+  </section>
+
+  <section id="page-stats" class="grid hidden">
+    <div class="card">
+      <h2>📊 统计与提醒 <small>（自动汇总）</small></h2>
+      <div class="kpi">
+        <div class="box"><div class="small note">累计记录笔数</div><div class="v" id="s_n">—</div></div>
+        <div class="box"><div class="small note">纪律执行率</div><div class="v" id="s_disc">—</div></div>
+        <div class="box"><div class="small note">本周最大回撤</div><div class="v" id="s_dd">—</div></div>
+        <div class="box"><div class="small note">退潮期记录数</div><div class="v" id="s_tideBad">—</div></div>
+      </div>
+      <div id="statsAlert" class="alert hidden"></div>
+      <div class="note">统计只用于自我管理：减少重复错误。</div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <div class="tab active" data-page="today" onclick="go('today')"><div class="icon">🏠</div><div>今日</div></div>
+  <div class="tab" data-page="trade" onclick="go('trade')"><div class="icon">🧾</div><div>下单卡</div></div>
+  <div class="tab" data-page="log" onclick="go('log')"><div class="icon">📚</div><div>记录</div></div>
+  <div class="tab" data-page="review" onclick="go('review')"><div class="icon">🧠</div><div>复盘</div></div>
+  <div class="tab" data-page="stats" onclick="go('stats')"><div class="icon">📈</div><div>统计</div></div>
+</nav>
+
+<script>
+  const LS = {daily:"pro92_daily", settings:"pro92_settings", trades:"pro92_trades", weekly:"pro92_weekly", draft:"pro92_tradeDraft"};
+  const $ = (id)=>document.getElementById(id);
+
+  function nowISODate(){ const d=new Date(); const off=d.getTimezoneOffset(); const local=new Date(d.getTime()-off*60*1000); return local.toISOString().slice(0,10); }
+  function toast(msg){ alert(msg); }
+  function readJSON(key, fallback){ try{ const v=localStorage.getItem(key); return v?JSON.parse(v):fallback; }catch(e){ return fallback; } }
+  function writeJSON(key, obj){ localStorage.setItem(key, JSON.stringify(obj)); }
+  function money(n){ if(n===null||n===undefined||isNaN(n)) return "—"; return Number(n).toLocaleString("zh-CN",{maximumFractionDigits:2}); }
+  function escapeHTML(s){ if(!s) return ""; return s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;"); }
+
+  function go(page){
+    ["today","trade","log","review","stats"].forEach(p=>{
+      const el=document.getElementById("page-"+p);
+      if(el) el.classList.toggle("hidden", p!==page);
+    });
+    document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.page===page));
+    if(page==="log") renderLog();
+    if(page==="stats") renderStats();
+    if(page==="trade") renderTradeGate();
+    if(page==="today") applyAutoGate(false);
+  }
+
+  function applyAutoGate(showToastFlag){
+    const phase=$("d_phase").value;
+    const sent=Number($("d_sent").value || 0);
+    const leaderOK=$("d_leader_ok").value;
+    const follow=$("d_follow").value;
+
+    let allow="否", cap=0, mode="观望", rule="空仓为王";
+    if(phase==="退潮"){ allow="否"; cap=0; mode="生存模式"; rule="退潮期：空仓/只观察"; }
+    else if(phase==="冰点"){ allow="否"; cap=10; mode="观察/轻试"; rule="冰点期：不交易或极小仓研究"; }
+    else if(phase==="试错"){ allow="是"; cap=30; mode="试错模式"; rule="试错期：小仓、只做核心结构"; }
+    else if(phase==="主升"){ allow="是"; cap=100; mode="进攻模式"; rule="主升期：重仓只做龙头/核心"; }
+
+    if(allow==="是"){
+      if(leaderOK==="否" || follow==="弱"){ cap=Math.min(cap,20); mode="谨慎模式"; rule="龙头不稳/跟风弱：降仓或停止"; }
+      if(sent>0 && sent<=3){ cap=Math.min(cap,10); mode="防守"; rule="情绪低迷：只观察或极小仓"; }
+      if(sent>=9){ cap=Math.min(cap,60); mode="防退潮"; rule="情绪过热：分批兑现，防退潮"; }
+    }
+
+    $("d_allow").value = allow + "（系统建议）";
+    if(!$("d_cap").value) $("d_cap").value = cap;
+    $("kpi_mode").textContent = mode;
+    $("kpi_rule").textContent = rule;
+
+    const gate=$("gateAlert");
+    gate.classList.add("hidden"); gate.classList.remove("danger","ok");
+    if(phase==="退潮"){
+      gate.className="alert danger";
+      gate.innerHTML="⛔ 当前阶段：<b>退潮</b>。系统建议：<b>禁止交易</b>（只观察/复盘）。";
+      gate.classList.remove("hidden");
+    }else if(leaderOK==="否"){
+      gate.className="alert";
+      gate.innerHTML="⚠️ 龙头不健康或共识不稳。建议：<b>降仓</b>，只做最核心结构。";
+      gate.classList.remove("hidden");
+    }else if(sent>=9){
+      gate.className="alert";
+      gate.innerHTML="⚠️ 情绪偏热（"+sent+"/10）。建议：<b>防末端</b>，快进快出、分批兑现。";
+      gate.classList.remove("hidden");
+    }else if(sent>0 && sent<=3){
+      gate.className="alert";
+      gate.innerHTML="⚠️ 情绪偏冷（"+sent+"/10）。建议：<b>观察为主</b>，避免逆势重仓。";
+      gate.classList.remove("hidden");
+    }else{
+      gate.className="alert ok";
+      gate.innerHTML="✅ 建议已生成：先写逻辑/失效条件/仓位再下单。";
+      gate.classList.remove("hidden");
+    }
+    if(showToastFlag) toast("已生成系统建议（阶段→仓位→纪律）");
+  }
+
+  function saveDaily(){
+    const obj={
+      date:$("d_date").value, phase:$("d_phase").value,
+      sent:Number($("d_sent").value||0) || null,
+      height:Number($("d_height").value||0) || null,
+      follow:$("d_follow").value, leaderOK:$("d_leader_ok").value,
+      allow:$("d_allow").value, cap:Number($("d_cap").value||0) || 0,
+      ts:Date.now()
+    };
+    writeJSON(LS.daily, obj);
+    toast("已保存：今日开盘前执行表");
+    renderTradeGate(); renderStats();
+  }
+
+  function resetDaily(){
+    $("d_phase").value="冰点"; $("d_follow").value="强"; $("d_leader_ok").value="是";
+    $("d_sent").value=""; $("d_height").value=""; $("d_allow").value=""; $("d_cap").value="";
+    applyAutoGate(false);
+  }
+
+  function renderTradeGate(){
+    const d=readJSON(LS.daily, null);
+    const el=$("tradeGate"); if(!el) return;
+    el.classList.add("hidden"); el.classList.remove("danger","ok");
+    if(!d){
+      el.className="alert"; el.innerHTML="提示：你还没保存今日表。先在「今日」页填阶段与情绪。";
+      el.classList.remove("hidden"); return;
+    }
+    if(d.phase==="退潮"){
+      el.className="alert danger"; el.innerHTML="⛔ 今日为<b>退潮</b>。系统建议：<b>禁止交易</b>。可写卡训练。";
+      el.classList.remove("hidden");
+    }else{
+      el.className="alert ok";
+      el.innerHTML="✅ 今日阶段："+d.phase+"｜情绪："+(d.sent??"—")+"｜仓位上限："+(d.cap??"—")+"%。";
+      el.classList.remove("hidden");
+    }
+  }
+
+  function calcRisk(){
+    const total=Number($("r_total").value||0);
+    const riskpct=Number($("r_riskpct").value||0);
+    const entry=Number($("r_entry").value||0);
+    const stop=Number($("r_stop").value||0);
+    const stopPct=Number($("r_stopPct").value||0);
+
+    const maxLoss= total * (riskpct/100);
+    let riskPerUnit=null;
+    if(entry>0 && stop>0 && entry!==stop) riskPerUnit = Math.abs(entry-stop)/entry;
+    else if(stopPct>0) riskPerUnit = stopPct/100;
+
+    $("r_maxLoss").textContent = (total>0 && riskpct>0) ? ("¥"+money(maxLoss)) : "—";
+
+    const alert=$("riskAlert");
+    alert.classList.add("hidden"); alert.classList.remove("danger","ok");
+
+    if(total<=0 || riskpct<=0){
+      $("r_maxPos").textContent="—";
+      alert.className="alert"; alert.innerHTML="提示：填写【账户总资金】与【单笔风险比例】（建议1–2%）。";
+      alert.classList.remove("hidden"); return;
+    }
+    if(!riskPerUnit || riskPerUnit<=0){
+      $("r_maxPos").textContent="—";
+      alert.className="alert"; alert.innerHTML="提示：填写【进场价+止损价】或【止损幅度%】之一。";
+      alert.classList.remove("hidden"); return;
+    }
+    const maxPos = maxLoss / riskPerUnit;
+    $("r_maxPos").textContent="¥"+money(maxPos);
+
+    if(riskpct>2.5){
+      alert.className="alert danger";
+      alert.innerHTML="⛔ 单笔风险比例 "+riskpct+"% 偏高，建议控制在 <b>1–2%</b>。";
+      alert.classList.remove("hidden");
+    }else{
+      alert.className="alert ok";
+      alert.innerHTML="✅ 计算完成：止损幅度约 "+Math.round(riskPerUnit*1000)/10+"% 下，建议最大仓位如上。";
+      alert.classList.remove("hidden");
+    }
+  }
+
+  function saveSettings(){
+    writeJSON(LS.settings, { total:Number($("r_total").value||0)||null, riskpct:Number($("r_riskpct").value||0)||null });
+    toast("已保存默认风控参数");
+  }
+
+  function getTradeDraft(){
+    const daily=readJSON(LS.daily, null);
+    return {
+      id:"T"+Date.now(),
+      date: daily?.date || $("d_date").value || nowISODate(),
+      phase: daily?.phase || null,
+      sent: daily?.sent || null,
+      cap: daily?.cap || null,
+      symbol:$("t_symbol").value.trim(),
+      structure:$("t_structure").value,
+      isLeader:$("t_isLeader").value,
+      logic:$("t_logic").value.trim(),
+      fail:$("t_fail").value.trim(),
+      posPct:Number($("t_posPct").value||0) || null,
+      rr:$("t_rr").value,
+      emotion:$("t_emotion").value,
+      exitPlan:$("t_exit").value.trim(),
+      resultPnl:null, execDisc:null, exitReason:null, notes:null,
+      createdAt: Date.now()
+    };
+  }
+
+  function saveTradeDraft(){
+    writeJSON(LS.draft, getTradeDraft());
+    toast("已保存下单卡（草稿）");
+  }
+  function clearTrade(){
+    ["t_symbol","t_logic","t_fail","t_posPct","t_exit"].forEach(id=>$ (id).value="");
+    ["t_structure","t_isLeader","t_rr","t_emotion"].forEach(id=>$ (id).selectedIndex=0);
+  }
+  function addTradeToLog(){
+    const t=getTradeDraft();
+    if(!t.logic || !t.fail){ toast("请至少填写：进场逻辑 & 逻辑失效条件"); return; }
+    const list=readJSON(LS.trades, []);
+    list.unshift(t);
+    writeJSON(LS.trades, list);
+    toast("已写入交易记录（收盘后到“记录”页补全）");
+    clearTrade();
+    renderLog();
+    renderStats();
+  }
+
+  function findTrade(id){
+    const list=readJSON(LS.trades, []);
+    const i=list.findIndex(x=>x.id===id);
+    return {list,i,t:(i>=0?list[i]:null)};
+  }
+
+  function editTrade(id){
+    const {list,i,t}=findTrade(id);
+    if(!t){ toast("未找到记录"); return; }
+    const exitReason=prompt("实际出场原因（预期兑现/分歧扩大/结构破坏）", t.exitReason||"") ?? t.exitReason;
+    const resultPnl=prompt("本笔盈亏（+3% / -1.2% / +500）", t.resultPnl||"") ?? t.resultPnl;
+    const execDisc=prompt("是否按纪律？填写：是 / 否", t.execDisc||"") ?? t.execDisc;
+    const notes=prompt("补充备注（可选）", t.notes||"") ?? t.notes;
+    t.exitReason=exitReason; t.resultPnl=resultPnl; t.execDisc=execDisc; t.notes=notes;
+    list[i]=t; writeJSON(LS.trades, list);
+    toast("已更新记录"); renderLog(); renderStats();
+  }
+
+  function dupTrade(id){
+    const {list,t}=findTrade(id);
+    if(!t){ toast("未找到记录"); return; }
+    const nt={...t};
+    nt.id="T"+Date.now();
+    nt.createdAt=Date.now();
+    nt.resultPnl=null; nt.execDisc=null; nt.exitReason=null; nt.notes=null;
+    list.unshift(nt);
+    writeJSON(LS.trades, list);
+    toast("已复制一笔（未补全）");
+    renderLog(); renderStats();
+  }
+
+  function delTrade(id){
+    if(!confirm("确定删除这条记录？")) return;
+    const list=readJSON(LS.trades, []);
+    writeJSON(LS.trades, list.filter(x=>x.id!==id));
+    renderLog(); renderStats();
+  }
+
+  function renderLog(){
+    const list=readJSON(LS.trades, []);
+    const root=$("logList"); root.innerHTML="";
+    if(!list.length){ root.innerHTML='<div class="note">暂无记录。到「下单卡」页写入一笔记录吧。</div>'; return; }
+
+    list.forEach(t=>{
+      const badge = (t.execDisc==="是") ? '<span class="badge ok">按纪律</span>' :
+                    (t.execDisc==="否") ? '<span class="badge danger">破纪律</span>' :
+                    '<span class="badge">未补全</span>';
+      const phase = t.phase ? ('｜阶段：'+t.phase) : '';
+      const pnl = (t.resultPnl!=null) ? ('｜盈亏：'+t.resultPnl) : '';
+      const title = (t.symbol? t.symbol : t.structure) + "（"+t.date+"）";
+      const meta = `结构：${t.structure}｜龙头：${t.isLeader}｜仓位：${t.posPct??"—"}%${phase}${pnl}`;
+
+      const div=document.createElement("div");
+      div.className="item";
+      div.innerHTML = `
+        <div class="top">
+          <div>
+            <div class="t">${title}</div>
+            <div class="meta">${meta}</div>
+          </div>
+          ${badge}
+        </div>
+        <div class="meta"><b>逻辑：</b>${escapeHTML(t.logic)}<br/><b>失效：</b>${escapeHTML(t.fail)}<br/><b>出场计划：</b>${escapeHTML(t.exitPlan||"—")}</div>
+        <div class="actions">
+          <button onclick="editTrade('${t.id}')">补全/编辑</button>
+          <button onclick="dupTrade('${t.id}')">复制一笔</button>
+          <button class="danger" onclick="delTrade('${t.id}')">删除</button>
+        </div>`;
+      root.appendChild(div);
+    });
+  }
+
+  function saveWeekly(){
+    writeJSON(LS.weekly, {
+      ts:Date.now(),
+      win:$("w_win").value.trim(),
+      loss:$("w_loss").value.trim(),
+      tide:$("w_tide").value,
+      dd:Number($("w_dd").value||0)||null,
+      ban:$("w_ban").value.trim()
+    });
+    toast("已保存周复盘");
+    renderStats();
+  }
+
+  function loadWeekly(){
+    const w=readJSON(LS.weekly, null);
+    if(!w){ toast("暂无周复盘"); return; }
+    $("w_win").value=w.win||"";
+    $("w_loss").value=w.loss||"";
+    $("w_tide").value=w.tide||"否";
+    $("w_dd").value=(w.dd??"");
+    $("w_ban").value=w.ban||"";
+    toast("已加载最新周复盘");
+  }
+
+  function renderStats(){
+    const list=readJSON(LS.trades, []);
+    $("s_n").textContent = String(list.length);
+
+    const filled=list.filter(t=>t.execDisc==="是" || t.execDisc==="否");
+    const ok=filled.filter(t=>t.execDisc==="是").length;
+    const disc = filled.length ? (ok/filled.length*100).toFixed(0)+"%" : "—";
+    $("s_disc").textContent = disc;
+
+    const w=readJSON(LS.weekly, null);
+    $("s_dd").textContent = (w?.dd!=null) ? (w.dd+"%") : "—";
+
+    const tideBad=list.filter(t=>t.phase==="退潮").length;
+    $("s_tideBad").textContent = String(tideBad);
+
+    const alert=$("statsAlert");
+    alert.classList.add("hidden"); alert.classList.remove("danger","ok");
+    if(tideBad>0){
+      alert.className="alert danger";
+      alert.innerHTML="⛔ 发现 <b>"+tideBad+"</b> 笔「退潮期」记录。退潮期原则：<b>空仓/只观察</b>。";
+      alert.classList.remove("hidden");
+    }else if(filled.length>0 && ok/filled.length < 0.6){
+      alert.className="alert";
+      alert.innerHTML="⚠️ 纪律执行率偏低（"+disc+"）。下周只改一件事：<b>按失效条件止损</b>。";
+      alert.classList.remove("hidden");
+    }else{
+      alert.className="alert ok";
+      alert.innerHTML="✅ 统计更新完成。你追求的是“少犯同样的错”。";
+      alert.classList.remove("hidden");
+    }
+  }
+
+  function exportData(){
+    const payload = {
+      daily:readJSON(LS.daily,null),
+      settings:readJSON(LS.settings,null),
+      trades:readJSON(LS.trades,[]),
+      weekly:readJSON(LS.weekly,null),
+      exportedAt:new Date().toISOString()
+    };
+    const blob=new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url; a.download="92_pro_backup.json"; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importData(){
+    const input=document.createElement("input");
+    input.type="file"; input.accept="application/json";
+    input.onchange=()=>{
+      const f=input.files[0];
+      if(!f) return;
+      const reader=new FileReader();
+      reader.onload=()=>{
+        try{
+          const data=JSON.parse(reader.result);
+          if(data.daily) writeJSON(LS.daily,data.daily);
+          if(data.settings) writeJSON(LS.settings,data.settings);
+          if(data.trades) writeJSON(LS.trades,data.trades);
+          if(data.weekly) writeJSON(LS.weekly,data.weekly);
+          toast("导入成功");
+          boot();
+        }catch(e){ toast("导入失败：文件格式不正确"); }
+      };
+      reader.readAsText(f, "utf-8");
+    };
+    input.click();
+  }
+
+  function clearAll(){
+    if(!confirm("确定清空全部数据？不可恢复")) return;
+    Object.values(LS).forEach(k=>localStorage.removeItem(k));
+    toast("已清空全部数据");
+    boot();
+  }
+
+  function boot(){
+    const today=nowISODate();
+    $("todayText").textContent=today;
+    $("d_date").value=today;
+
+    // settings
+    const s=readJSON(LS.settings, null);
+    if(s){
+      if(s.total!=null) $("r_total").value=s.total;
+      if(s.riskpct!=null) $("r_riskpct").value=s.riskpct;
+    }
+
+    // daily (only load if same date)
+    const d=readJSON(LS.daily, null);
+    if(d && d.date===today){
+      $("d_phase").value=d.phase||"冰点";
+      $("d_sent").value=d.sent??"";
+      $("d_height").value=d.height??"";
+      $("d_follow").value=d.follow||"强";
+      $("d_leader_ok").value=d.leaderOK||"是";
+      $("d_allow").value=d.allow||"";
+      $("d_cap").value=d.cap??"";
+    }
+    applyAutoGate(false);
+
+    // draft
+    const td=readJSON(LS.draft, null);
+    if(td){
+      $("t_symbol").value=td.symbol||"";
+      $("t_structure").value=td.structure||"主升突破";
+      $("t_isLeader").value=td.isLeader||"是";
+      $("t_logic").value=td.logic||"";
+      $("t_fail").value=td.fail||"";
+      $("t_posPct").value=td.posPct??"";
+      $("t_rr").value=td.rr||"≥ 3:1";
+      $("t_emotion").value=td.emotion||"否";
+      $("t_exit").value=td.exitPlan||"";
+    }
+
+    renderLog();
+    renderStats();
+    renderTradeGate();
+  }
+
+  ["d_phase","d_sent","d_follow","d_leader_ok"].forEach(id=>{
+    $(id).addEventListener("change", ()=>applyAutoGate(false));
+    $(id).addEventListener("input", ()=>applyAutoGate(false));
+  });
+
+  boot();
+</script>
+
+<script>
+  // PWA: register service worker for offline use
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+    });
+  }
+</script>
+
+</body>
+</html>
